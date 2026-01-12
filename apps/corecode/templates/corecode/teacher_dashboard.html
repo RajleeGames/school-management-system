@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Teacher Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<style>
+  /* Dashboard cards grid */
+  .dashboard-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    margin-bottom: 2rem;
+  }
+
+  .dash-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.8rem 1.5rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .dash-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+  }
+
+  .dash-icon {
+    font-size: 2.4rem;
+    margin-bottom: 0.8rem;
+    color: #6366f1; /* Indigo */
+  }
+
+  .dash-title {
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .dash-desc {
+    font-size: 0.88rem;
+    color: #6b7280;
+  }
+
+  /* Color variants */
+  .bg-primary { background: linear-gradient(135deg,#4f46e5,#6366f1); color:#fff; }
+  .bg-success { background: linear-gradient(135deg,#10b981,#34d399); color:#fff; }
+  .bg-info    { background: linear-gradient(135deg,#06b6d4,#0ea5e9); color:#fff; }
+
+  .dash-card.bg-primary .dash-icon,
+  .dash-card.bg-success .dash-icon,
+  .dash-card.bg-info .dash-icon {
+    color: #fff;
+  }
+
+  .dash-card.bg-primary .dash-desc,
+  .dash-card.bg-success .dash-desc,
+  .dash-card.bg-info .dash-desc {
+    color: rgba(255,255,255,0.85);
+  }
+</style>
+
+<div class="dashboard-grid">
+
+  <!-- Create Results -->
+  <a href="{% url 'result:create-result' %}" class="dash-card bg-primary">
+    <div class="dash-icon"><i class="fas fa-edit"></i></div>
+    <div class="dash-title">Create Results</div>
+    <div class="dash-desc">Enter new student results for exams and assessments.</div>
+  </a>
+
+  <!-- Edit Results -->
+  <a href="{% url 'result:edit-results' %}" class="dash-card bg-success">
+    <div class="dash-icon"><i class="fas fa-pen"></i></div>
+    <div class="dash-title">Edit Results</div>
+    <div class="dash-desc">Modify existing results for your students quickly.</div>
+  </a>
+
+  <!-- View Results -->
+  <a href="{% url 'result:view-results' %}" class="dash-card bg-info">
+    <div class="dash-icon"><i class="fas fa-list"></i></div>
+    <div class="dash-title">View Results</div>
+    <div class="dash-desc">Check student results and generate reports instantly.</div>
+  </a>
+
+</div>
+{% endblock %}

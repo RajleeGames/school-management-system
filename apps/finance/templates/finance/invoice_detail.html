@@ -1,0 +1,324 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% load group_filters %}
+{% load widget_tweaks %}
+
+
+{% block title %}Invoice Detail{% endblock %}
+
+{% block content %}
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0">Invoice — {{ object.student }}</h5>
+
+    {% if can_manage_payments %}
+    <div class="btn-group">
+      <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">
+        <i class="fas fa-print"></i> Print
+      </button>
+      <a href="{% url 'invoice-update' object.id %}" class="btn btn-sm btn-outline-primary">
+        <i class="fas fa-edit"></i>
+      </a>
+      <a href="{% url 'invoice-delete' object.id %}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this invoice?')">
+        <i class="fas fa-trash"></i>
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-4">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item"><strong>Student:</strong> {{ object.student }}</li>
+          <li class="list-group-item"><strong>Class:</strong> {{ object.class_for }}</li>
+          <li class="list-group-item"><strong>Session:</strong> {{ object.session }}</li>
+          <li class="list-group-item"><strong>Term:</strong> {{ object.term }}</li>
+          <li class="list-group-item">
+            <strong>Status:</strong>
+            <span class="badge badge-info">{{ object.get_status_display }}</span>
+          </li>
+        </ul>
+
+        <div class="alert alert-warning mt-3">
+          <strong>Outstanding Balance:</strong><br>
+          <span class="h4 text-danger">{{ object.balance|intcomma }}</span>
+        </div>
+      </div>
+
+      <div class="col-md-8">
+        <h6 class="text-muted mb-2">Invoice Breakdown</h6>
+        <table class="table table-sm table-bordered">
+          <thead class="thead-light">
+            <tr><th>#</th><th>Description</th><th class="text-right">Amount</th></tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ item.description }}</td>
+              <td class="text-right">{{ item.amount|intcomma }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="font-weight-bold">
+            <tr><td></td><td>Total (This Term)</td><td class="text-right">{{ object.amount_payable|intcomma }}</td></tr>
+            <tr><td></td><td>Previous Balance</td><td class="text-right">{{ object.balance_from_previous_term|intcomma }}</td></tr>
+            <tr class="table-secondary"><td></td><td>Total Payable</td><td class="text-right">{{ object.total_amount_payable|intcomma }}</td></tr>
+            <tr class="table-success"><td></td><td>Total Paid</td><td class="text-right">{{ object.total_amount_paid|intcomma }}</td></tr>
+            <tr class="table-danger"><td></td><td>Remaining Balance</td><td class="text-right">{{ object.balance|intcomma }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# === PAYMENT HISTORY & FANCY ADD PAYMENT UI === #}
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0">Payment History</h5>
+    {% if can_manage_payments %}
+    <button class="btn btn-sm btn-outline-success" type="button" data-toggle="collapse" data-target="#addPaymentForm" aria-expanded="false" aria-controls="addPaymentForm">
+      <i class="fas fa-plus"></i> Add / Edit Payments
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="collapse" id="addPaymentForm">
+    <div class="card-body border-bottom">
+      {% if can_manage_payments %}
+      <div class="row">
+        <div class="col-md-7">
+          <h6 class="mb-3">Quick Add Payment</h6>
+          <form method="post" action="" id="quick-add-form" class="mb-3">
+            {% csrf_token %}
+            <div class="form-row align-items-end">
+              <div class="form-group col-md-3">
+                <label>Amount</label>
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text">TSh</span>
+                  </div>
+                  <input type="text" id="amount_paid_single" name="amount_paid_single" class="form-control" required placeholder="240000" inputmode="numeric" />
+                </div>
+                <small id="amountHelp" class="form-text text-muted">Enter numbers only. Preview shown below.</small>
+              </div>
+
+              <div class="form-group col-md-3">
+                <label>Date</label>
+                <input type="date" name="date_paid_single" class="form-control" value="{{ today }}">
+              </div>
+
+              <div class="form-group col-md-4">
+                <label>Comment</label>
+                <input type="text" name="comment_single" class="form-control" placeholder="Receipt #12345, cashier name...">
+              </div>
+
+              <div class="form-group col-md-2">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn btn-primary btn-block" id="quick-add-submit">Save Payment</button>
+              </div>
+            </div>
+
+            <div class="mt-2">
+              <small class="text-muted">Cashier: <strong>{{ cashier_name }}</strong> • Suggested receipt #: <strong>{{ suggested_receipt_no }}</strong></small>
+            </div>
+
+            <div class="mt-2">
+              <strong>Preview:</strong>
+              <div id="amount-preview" class="p-2 border rounded mt-1">TSh <span class="h5" id="amount-preview-val">0</span></div>
+            </div>
+          </form>
+        </div>
+
+        <div class="col-md-5">
+          <h6 class="mb-3">Quick Insights</h6>
+          <ul class="list-group">
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              Remaining Balance
+              <span class="badge badge-danger">{{ object.balance|intcomma }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              Total Payable
+              <span class="badge badge-secondary">{{ object.total_amount_payable|intcomma }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              Total Paid
+              <span class="badge badge-success">{{ object.total_amount_paid|intcomma }}</span>
+            </li>
+          </ul>
+
+          <div class="mt-3">
+            <small class="text-muted">Tips:</small>
+            <ul class="small">
+              <li>Use the form below to edit or delete specific existing receipts.</li>
+              <li>To delete a receipt, check <strong>Delete</strong> and click <em>Save Formset Payments</em>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {# === Editable Receipt Formset (edit/delete rows) === #}
+      {% if receipt_formset %}
+      <hr />
+      <h6 class="mb-3">Edit / Delete Existing Receipts</h6>
+
+      <form method="post" action="" id="formset-payments">
+        {% csrf_token %}
+        {{ receipt_formset.management_form }}
+
+        <div class="table-responsive">
+          <table class="table table-sm table-hover">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th>Comment</th>
+                <th class="text-center">Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for form in receipt_formset %}
+              <tr>
+                <td>
+                  {{ forloop.counter }}
+                  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+                </td>
+
+                <td style="width:160px">
+                  <div class="input-group input-group-sm">
+                    <div class="input-group-prepend">
+                      <span class="input-group-text">TSh</span>
+                    </div>
+                    {{ form.amount_paid|add_class:"form-control form-control-sm" }}
+                  </div>
+                  {% if form.amount_paid.errors %}<div class="small text-danger">{{ form.amount_paid.errors }}</div>{% endif %}
+                </td>
+
+                <td style="width:140px">
+                  {{ form.date_paid|add_class:"form-control form-control-sm" }}
+                </td>
+
+                <td>
+                  {{ form.comment|add_class:"form-control form-control-sm" }}
+                </td>
+
+                <td class="text-center align-middle">
+                  <div class="form-check">
+                    {{ form.DELETE }}
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="form-group">
+          <button type="submit" class="btn btn-secondary" id="save-formset">Save Formset Payments</button>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    <table class="table table-sm table-striped mb-0">
+      <thead class="thead-light">
+        <tr>
+          <th>#</th>
+          <th>Amount Paid</th>
+          <th>Date</th>
+          <th>Comment</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for receipt in receipts %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ receipt.amount_paid|intcomma }}</td>
+          <td>{{ receipt.date_paid }}</td>
+          <td>{{ receipt.comment|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4" class="text-center text-muted">No payments recorded</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ===== Small JS: formatting + UX tweaks ===== #}
+{% block morejs %}
+<script>
+(function(){
+  // utility: add thousand separators for preview
+  function formatNumber(n){
+    if(n === "" || isNaN(n)) return "0";
+    // keep two decimals if present
+    var parts = String(n).replace(/,/g,'').split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join('.');
+  }
+
+  // amount input formatting & preview
+  var amountInput = document.getElementById('amount_paid_single');
+  var preview = document.getElementById('amount-preview-val');
+  var quickForm = document.getElementById('quick-add-form');
+
+  if(amountInput){
+    function updatePreview(){
+      var v = amountInput.value.replace(/[^0-9.]/g, '');
+      preview.textContent = formatNumber(v);
+    }
+    amountInput.addEventListener('input', updatePreview);
+    updatePreview();
+
+    // prevent form submit when amount is invalid
+    quickForm.addEventListener('submit', function(e){
+      var raw = amountInput.value.replace(/[^0-9.]/g, '');
+      if(!raw || parseFloat(raw) <= 0){
+        e.preventDefault();
+        alert('Please enter a valid positive amount before saving.');
+        amountInput.focus();
+        return false;
+      }
+      // optionally warn if amount > balance
+      var balanceText = "{{ object.balance }}";
+      try {
+        var balance = parseFloat(balanceText) || 0;
+        if(parseFloat(raw) > balance){
+          if(!confirm('Payment exceeds remaining balance. Continue?')) {
+            e.preventDefault();
+            return false;
+          }
+        }
+      } catch(err){}
+    });
+  }
+
+  // when any DELETE checkbox changes, add a hint and focus Save Formset button
+  var formset = document.getElementById('formset-payments');
+  if(formset){
+    formset.addEventListener('change', function(e){
+      if(e.target && e.target.type === 'checkbox'){
+        var saveBtn = document.getElementById('save-formset');
+        if(saveBtn){
+          saveBtn.classList.add('btn-warning');
+          // tiny highlight effect
+          setTimeout(function(){ saveBtn.classList.remove('btn-warning'); }, 3000);
+        }
+      }
+    });
+  }
+})();
+</script>
+{% endblock morejs %}
+
+{% endblock %}

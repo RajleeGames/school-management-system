@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}Update Results{% endblock title %}
+
+{% block content %}
+<form method="POST" id="editResultsForm" novalidate>
+  {% csrf_token %}
+  {{ formset.management_form }}
+
+  {# KEEP ALL FORM IDS OUTSIDE DATATABLE #}
+  <div style="display:none;">
+    {% for form in formset %}
+      {{ form.id }}
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex justify-content-between">
+      <h3 class="card-title">Edit Results</h3>
+      <a href="{% url 'result:result-list' %}" class="btn btn-sm btn-secondary">View Results</a>
+    </div>
+
+    <div class="card-body">
+
+      {% if formset.non_form_errors %}
+        <div class="alert alert-danger">
+          <ul class="mb-0">
+            {% for err in formset.non_form_errors %}
+              <li>{{ err }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <!-- Filters row -->
+      <div class="mb-3 d-flex align-items-center" style="gap:12px;flex-wrap:wrap;">
+        <div class="form-group">
+          <label for="filterSubject" class="form-label mb-1">Filter: Subject</label>
+          <select id="filterSubject" class="form-control form-control-sm">
+            <option value="">All subjects</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="filterClass" class="form-label mb-1">Filter: Class</label>
+          <select id="filterClass" class="form-control form-control-sm">
+            <option value="">All classes</option>
+          </select>
+        </div>
+
+        <div class="form-group align-self-end">
+          <button id="clearFilters" type="button" class="btn btn-sm btn-outline-secondary mt-1">Clear filters</button>
+        </div>
+      </div>
+
+      <table id="studenttable" class="table table-sm table-bordered table-striped">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Subject</th>
+            <th>Test</th>
+            <th>Exam</th>
+            <th>Total</th>
+            <th>Delete</th>
+            <th>Class</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for form in formset %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+
+              <td>{{ form.instance.student }}</td>
+
+              <td>{{ form.instance.subject }}</td>
+
+              <td>
+                {{ form.test_score }}
+                {{ form.test_score.errors }}
+              </td>
+
+              <td>
+                {{ form.exam_score }}
+                {{ form.exam_score.errors }}
+              </td>
+
+              <td class="row-total text-center">
+                {% with t=form.instance.test_score|default:0 e=form.instance.exam_score|default:0 %}
+                  {{ t|add:e }}
+                {% endwith %}
+              </td>
+
+              <td class="text-center">{{ form.DELETE }}</td>
+
+              <td>
+                {% if form.instance.current_class %}
+                  {{ form.instance.current_class }}
+                {% else %}
+                  — 
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer">
+      <button type="submit" class="btn btn-success">Save</button>
+    </div>
+  </div>
+</form>
+{% endblock content %}
+
+{% block morejs %}
+<script>
+(function($){
+  $(function(){
+
+    // Helper: parse number safely
+    function num(v){ return parseFloat(v) || 0; }
+
+    // Column indices (0-based)
+    const subjectColIndex = 2;
+    const classColIndex = 7;
+
+    // Initialize DataTable if available
+    let table = null;
+    if ($.fn.DataTable) {
+      table = $('#studenttable').DataTable({
+        ordering: false,
+        pageLength: 50,
+        stateSave: false
+      });
+    }
+
+    // Update per-row totals when user edits inputs
+    $('#studenttable').on('input', 'input', function(){
+      const row = $(this).closest('tr');
+      const t = num(row.find('input[name$="-test_score"]').val());
+      const e = num(row.find('input[name$="-exam_score"]').val());
+      row.find('.row-total').text(t + e);
+    });
+
+    // Debug – confirm IDs are sent (optional)
+    $('#editResultsForm').on('submit', function(){
+      console.log('TOTAL_FORMS:', $('input[name="form-TOTAL_FORMS"]').val());
+      $('input[name$="-id"]').each(function(){
+        console.log(this.name, this.value);
+      });
+    });
+
+    // ====== Robust client-side filters using DataTables custom filter ======
+
+    // Populate selects from visible table cells (reads actual cell text, avoids HTML)
+    function populateFilterSelects() {
+      if (!table) return;
+
+      // Preserve the currently selected values if possible
+      const prevSubj = $('#filterSubject').val();
+      const prevClass = $('#filterClass').val();
+
+      const subjSet = new Set();
+      const classSet = new Set();
+
+      // Use table.rows().nodes() to get actual row nodes (all rows in table)
+      $(table.rows().nodes()).each(function() {
+        const $cells = $(this).find('td');
+        // Guard: sometimes row may have fewer cells; check length
+        const subj = ($cells.eq(subjectColIndex).text() || '').trim();
+        const cls  = ($cells.eq(classColIndex).text()  || '').trim();
+
+        if (subj) subjSet.add(subj);
+        if (cls)  classSet.add(cls);
+      });
+
+      const subjArr = Array.from(subjSet).sort((a,b) => a.localeCompare(b));
+      const classArr = Array.from(classSet).sort((a,b) => a.localeCompare(b));
+
+      const $sub = $('#filterSubject');
+      const $cls = $('#filterClass');
+
+      // Rebuild options but keep the first (All) option
+      $sub.find('option:not(:first)').remove();
+      subjArr.forEach(function(s){
+        $sub.append($('<option>').val(s).text(s));
+      });
+
+      $cls.find('option:not(:first)').remove();
+      classArr.forEach(function(c){
+        $cls.append($('<option>').val(c).text(c));
+      });
+
+      // Restore previous selections if still present, otherwise reset to all
+      if (prevSubj && subjArr.indexOf(prevSubj) !== -1) {
+        $sub.val(prevSubj);
+      } else {
+        $sub.val('');
+      }
+      if (prevClass && classArr.indexOf(prevClass) !== -1) {
+        $cls.val(prevClass);
+      } else {
+        $cls.val('');
+      }
+    }
+
+    // Custom filtering function: case-insensitive compare using actual cell text
+    $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+      // If you have multiple DataTables on page, you can test settings.nTable.id
+      if (!table || settings.nTable !== table.table().node()) {
+        return true; // don't affect other tables
+      }
+
+      const subjFilter = ($('#filterSubject').val() || '').toLowerCase();
+      const classFilter = ($('#filterClass').val() || '').toLowerCase();
+
+      // If no filters applied, allow row
+      if (!subjFilter && !classFilter) return true;
+
+      // Get the row node and read actual cell text (robust vs HTML or inputs)
+      const rowNode = table.row(dataIndex).node();
+      const subjText = ($(rowNode).find('td').eq(subjectColIndex).text() || '').trim().toLowerCase();
+      const classText = ($(rowNode).find('td').eq(classColIndex).text() || '').trim().toLowerCase();
+
+      // Check both filters (if provided)
+      if (subjFilter && classFilter) {
+        return subjText === subjFilter && classText === classFilter;
+      } else if (subjFilter) {
+        return subjText === subjFilter;
+      } else if (classFilter) {
+        return classText === classFilter;
+      }
+      return true;
+    });
+
+    // Apply filters (just triggers a table redraw - the custom filter runs automatically)
+    function applyFilters() {
+      if (!table) return;
+      table.draw();
+    }
+
+    // Hook select events
+    $('#filterSubject').on('change', function(){ applyFilters(); });
+    $('#filterClass').on('change', function(){ applyFilters(); });
+
+    // Clear filters button
+    $('#clearFilters').on('click', function(){
+      $('#filterSubject').val('');
+      $('#filterClass').val('');
+      applyFilters();
+    });
+
+    // Populate selects after DataTable initialize
+    if (table) {
+      populateFilterSelects();
+
+      // Re-populate after table draw (keeps options in sync if table rows change)
+      table.on('draw', function(){
+        populateFilterSelects();
+      });
+    }
+
+  });
+})(jQuery);
+</script>
+{% endblock morejs %}

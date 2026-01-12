@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %} Create Results — confirm {% endblock title %}
+
+{% block content %}
+<form method="POST" action="{% url 'result:create-result' %}">
+  {% csrf_token %}
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Confirm selection & choose subjects</h3>
+    </div>
+
+    <div class="card-body">
+      <p>You selected <strong>{{ count }}</strong> student{{ count|pluralize }}:</p>
+
+      <ul>
+        {% for student in students %}
+          <li>
+            {{ student }} —
+            {% if student.current_class %}
+              {{ student.current_class }}
+            {% else %}
+              <em>no class</em>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+
+      {{ form.as_p }}
+
+      <!-- Hidden CSV string to carry selected ids into final submit -->
+      <input type="hidden" name="students" value="{{ students_csv }}">
+    </div>
+
+    <div class="card-footer">
+      <button type="submit" name="finish" class="btn btn-primary">
+        Create Results
+      </button>
+      <a href="{% url 'result:create-result' %}" class="btn btn-secondary">
+        Back
+      </a>
+    </div>
+  </div>
+</form>
+{% endblock content %}

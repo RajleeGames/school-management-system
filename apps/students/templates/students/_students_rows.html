@@ -1,0 +1,26 @@
+{# apps/students/templates/students/_students_rows.html #}
+{% load humanize %}
+
+{% for student in students %}
+  <tr class="clickable-row" data-href="{% url 'student-detail' student.id %}">
+    <td>
+      {# if page_obj.start_index exists use it, otherwise simple counter #}
+      {% if page_obj and page_obj.start_index %}
+        {{ forloop.counter0|add:page_obj.start_index }}
+      {% else %}
+        {{ forloop.counter }}
+      {% endif %}
+    </td>
+
+    <td>{{ student.surname }} {{ student.firstname }}{% if student.other_name %} {{ student.other_name }}{% endif %}</td>
+    <td>{{ student.registration_number }}</td>
+    <td>{% if student.current_class %}{{ student.current_class.name }}{% else %}&ndash;{% endif %}</td>
+    <td>{{ student.get_gender_display }}</td>
+    <td>{{ student.parent_mobile_number|default:"-" }}</td>
+    <td>{{ student.get_current_status_display }}</td>
+  </tr>
+{% empty %}
+  <tr>
+    <td colspan="7" class="text-center text-muted">No students found.</td>
+  </tr>
+{% endfor %}

@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content-header %}
+<div class="card-header">
+  <div class="card-tools">
+    <a href="#" class="btn btn-tool">Print</a>
+    <a href="{% url 'student-update' object.id %}" class="btn btn-tool">
+      <i class="fas fa-edit"></i>
+    </a>
+    <a href="{% url 'student-delete' object.id %}" class="btn btn-tool">
+      <i class="fas fa-times"></i>
+    </a>
+  </div>
+</div>
+{% endblock content-header %}
+
+{% block content %}
+<div class="row mb-4">
+
+  <!-- LEFT COLUMN -->
+  <div class="col-sm-4">
+    <div class="d-flex align-items-center mb-3">
+
+      {% if object.passport %}
+        <img
+          src="{{ object.passport.url }}"
+          class="rounded-circle mr-3"
+          style="width: 120px; height: 120px;"
+        >
+      {% else %}
+        <img
+          src="{% static 'dist/img/avatar.png' %}"
+          class="rounded-circle mr-3"
+          style="width: 120px; height: 120px;"
+        >
+      {% endif %}
+
+      <div>
+        <h4 class="mb-0">{{ object.surname }}</h4>
+        <h5 class="mb-0">{{ object.firstname }} {{ object.other_name }}</h5>
+        <small class="text-muted">{{ object.registration_number }}</small>
+      </div>
+
+    </div>
+
+    <h6>{{ object.current_class }}</h6>
+    <p class="text-muted">
+      {{ object.get_gender_display }} |
+      {{ object.get_current_status_display }}
+    </p>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="col-sm-8">
+
+    <div class="form-group border-bottom row">
+      <label class="col-sm-4 font-weight-bold">Date of Birth</label>
+      <div class="col-sm-8">
+        {{ object.date_of_birth }}
+      </div>
+    </div>
+
+    <div class="form-group border-bottom row">
+      <label class="col-sm-4 font-weight-bold">Guardian Name</label>
+      <div class="col-sm-8">
+        {{ object.guardian_first_name }} {{ object.guardian_last_name }}
+      </div>
+    </div>
+
+    <div class="form-group border-bottom row">
+      <label class="col-sm-4 font-weight-bold">Guardian Phone</label>
+      <div class="col-sm-8">
+        {{ object.guardian_phone }}
+      </div>
+    </div>
+
+    {% if object.guardian_email %}
+    <div class="form-group border-bottom row">
+      <label class="col-sm-4 font-weight-bold">Guardian Email</label>
+      <div class="col-sm-8">
+        {{ object.guardian_email }}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-group border-bottom row">
+      <label class="col-sm-4 font-weight-bold">Address</label>
+      <div class="col-sm-8">
+        {{ object.address }}
+      </div>
+    </div>
+
+    <div class="form-group border-bottom row">
+      <label class="col-sm-4 font-weight-bold">Comments</label>
+      <div class="col-sm-8">
+        {{ object.others }}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr>
+
+<h4>Invoice / Payment History</h4>
+
+{% if payments %}
+<table class="table table-sm table-bordered table-hover">
+  <thead class="thead-light">
+    <tr>
+      <th>For</th>
+      <th>Amount Payable</th>
+      <th>Amount Paid</th>
+      <th>Balance</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for payment in payments %}
+    <tr class="clickable-row" data-href="{% url 'invoice-detail' payment.id %}">
+      <td>{{ payment.session }} - {{ payment.term }} - {{ payment.class_for }}</td>
+      <td>{{ payment.total_amount_payable }}</td>
+      <td>{{ payment.total_amount_paid }}</td>
+      <td>{{ payment.balance }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No payment history for {{ object }}.</p>
+{% endif %}
+
+{% endblock content %}

@@ -1,0 +1,148 @@
+
+{# templates/students/student_list.html #}
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Students{% endblock title %}
+
+{% block breadcrumb %}
+<a class="btn btn-primary" href="{% url 'student-create' %}"><i class="fas fa-plus"></i> New student</a>
+<a class="btn btn-primary" href="{% url 'student-upload' %}"><i class="fas fa-upload"></i> Upload students</a>
+{% endblock breadcrumb %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">Students</h5>
+    <small class="text-muted">Total students: <strong id="students-count">{{ students_count|default:0 }}</strong></small>
+  </div>
+
+  <!-- simple filters -->
+  <div class="mb-3 d-flex gap-2">
+    <input id="search-q" class="form-control" placeholder="Search by name or reg no" value="{{ filter_q }}">
+    <select id="filter-class" class="form-select" style="max-width:260px;">
+      <option value="">All classes</option>
+
+      {# We expect `classes` to be a list of dicts: {'id':..., 'name':...} as provided by the view. #}
+      {% for cl in classes %}
+        {# defensive: if cl has .id and .name use them, otherwise fall back to string of cl #}
+        {% if cl.id %}
+          <option value="{{ cl.id }}" {% if filter_class == cl.id|stringformat:"s" %}selected{% endif %}>{{ cl.name }}</option>
+        {% else %}
+          <option value="{{ cl.name|default:cl|stringformat:"s" }}" {% if filter_class == cl.name|stringformat:"s" or filter_class == cl|stringformat:"s" %}selected{% endif %}>{{ cl.name|default:cl|stringformat:"s" }}</option>
+        {% endif %}
+      {% empty %}
+        {# no classes available #}
+      {% endfor %}
+    </select>
+
+    <button id="reset-filters" class="btn btn-outline-secondary">Reset</button>
+  </div>
+
+  <div class="table-responsive">
+    <table id="studenttable" class="table table-bordered table-hover">
+      <thead class="thead-light">
+        <tr>
+          <th style="width:60px">S/N</th>
+          <th>Fullname</th>
+          <th>Registration Number</th>
+          <th>Current Class</th>
+          <th>Gender</th>
+          <th>Mobile Phone Number</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="students-tbody">
+        {% include "students/_students_rows.html" %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+    <!-- keep existing pagination so page still works without JS -->
+    <nav aria-label="Page navigation" class="mt-3">
+      <ul class="pagination justify-content-center mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
+              <span aria-hidden="true">&laquo;</span>
+            </a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+        {% endif %}
+        {% for num in paginator.page_range %}
+          {% if num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+          {% elif num == 1 %}
+            <li class="page-item"><a class="page-link" href="?page=1">1</a></li>
+            {% if page_obj.number|add:'-3' > 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+          {% elif num == paginator.num_pages %}
+            {% if page_obj.number|add:'3' < paginator.num_pages %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+            <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next"><span aria-hidden="true">&raquo;</span></a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% endblock content %}
+
+{% block morejs %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const searchInput = document.getElementById('search-q');
+  const classSelect = document.getElementById('filter-class');
+  const resetBtn = document.getElementById('reset-filters');
+  const tbody = document.getElementById('students-tbody');
+  const countEl = document.getElementById('students-count');
+
+  function attachRowClicks() {
+    document.querySelectorAll(".clickable-row").forEach(function(row) {
+      if (row._clickHandler) row.removeEventListener("click", row._clickHandler);
+      const handler = function() { const href = this.dataset.href; if (href) window.location = href; };
+      row.addEventListener("click", handler);
+      row._clickHandler = handler;
+    });
+  }
+  attachRowClicks();
+
+  function debounce(fn, wait) {
+    let t;
+    return function(...args) {
+      clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), wait);
+    };
+  }
+
+  async function fetchRows() {
+    const q = encodeURIComponent(searchInput.value.trim());
+    const cls = encodeURIComponent(classSelect.value);
+    const url = "{% url 'student-filter-ajax' %}?q=" + q + "&class=" + cls;
+    try {
+      const resp = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }});
+      if (!resp.ok) return;
+      const data = await resp.json();
+      tbody.innerHTML = data.html;
+      countEl.textContent = data.count;
+      attachRowClicks();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  const debouncedFetch = debounce(fetchRows, 300);
+  searchInput.addEventListener('input', debouncedFetch);
+  classSelect.addEventListener('change', fetchRows);
+  resetBtn.addEventListener('click', function(e) {
+    e.preventDefault();
+    searchInput.value = '';
+    classSelect.value = '';
+    fetchRows();
+  });
+});
+</script>
+{% endblock morejs %}

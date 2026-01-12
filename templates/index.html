@@ -1,0 +1,90 @@
+{# templates/dashboard.html #}
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<style>
+  .solo-welcome {
+    min-height: 60vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 1rem;
+  }
+
+  .welcome-box {
+    text-align: center;
+    background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+    border-radius: 12px;
+    padding: 2.25rem 2rem;
+    box-shadow: 0 10px 30px rgba(25, 50, 90, 0.06);
+    max-width: 920px;
+    width: 100%;
+  }
+
+  .welcome-line {
+    font-weight: 700;
+    color: #0b3a72;
+    font-size: 1.25rem;
+    margin: 0.15rem 0;
+  }
+
+  .welcome-sub {
+    font-size: 1.05rem;
+    color: #374151;
+    margin-top: .6rem;
+  }
+
+  .school-name {
+    display:inline-block;
+    font-weight:800;
+    color:#0b2f66;
+    margin-left:0.4rem;
+  }
+</style>
+
+<div class="solo-welcome" aria-live="polite">
+  <div class="welcome-box" id="welcomeBox"
+       data-name="{% if user.is_authenticated %}{% if user.first_name %}{{ user.first_name|escapejs }}{% else %}{{ user.username|escapejs }}{% endif %}{% else %}Guest{% endif %}"
+       data-school="{{ school_name|default:'MySchool'|escapejs }}">
+    <div id="greetingLine" class="welcome-line" role="heading" aria-level="1">
+      <!-- Filled by JS -->
+    </div>
+    <div id="subLine" class="welcome-sub">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  try {
+    const box = document.getElementById('welcomeBox');
+    if (!box) return;
+    const name = box.dataset.name || 'there';
+    const school = box.dataset.school || 'MySchool';
+
+    // Determine greeting by local time
+    const hour = (new Date()).getHours();
+    let greet = 'Hello';
+    if (hour < 12) greet = 'Good morning';
+    else if (hour < 18) greet = 'Good afternoon';
+    else greet = 'Good evening';
+
+    // Compose lines exactly as requested
+    const greetingText = `${greet}, ${name} — welcome to ${school}`;
+    const subText = `A great school — ${school}`;
+
+    // Insert into DOM
+    document.getElementById('greetingLine').textContent = greetingText;
+    document.getElementById('subLine').textContent = subText;
+  } catch (e) {
+    // silent fallback: render a safe default
+    try {
+      document.getElementById('greetingLine').textContent = 'Welcome — MySchool';
+      document.getElementById('subLine').textContent = 'A great school — MySchool';
+    } catch(_) {}
+  }
+})();
+</script>
+{% endblock content %}

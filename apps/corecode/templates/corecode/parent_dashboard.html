@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Parent Dashboard{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Parent Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<style>
+  /* Simple, clean mobile-first styling */
+  .parent-hero {
+    background: linear-gradient(90deg,#f3f8ff,#f7fff6);
+    border-radius: .6rem;
+    padding: 1rem;
+    box-shadow: 0 6px 18px rgba(20,40,60,0.04);
+    text-align: center;
+  }
+
+  .student-card {
+    border: 0;
+    border-radius: .6rem;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(12,34,56,0.04);
+  }
+
+  .student-card .card-header {
+    background: linear-gradient(90deg,#4f46e5,#06b6d4);
+    color: #fff;
+    padding: .75rem 1rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap: .5rem;
+  }
+
+  .student-info {
+    line-height: 1.05;
+  }
+
+  .student-name { font-weight:700; font-size:1rem; }
+  .student-meta { font-size:.85rem; opacity:.95; }
+
+  .action-group a { margin-left:.4rem; }
+  @media (max-width:576px){
+    .action-group { display:flex; gap:.5rem; flex-direction:column; width:100%; }
+    .student-card .card-header { flex-direction:column; align-items:flex-start; gap:.5rem; }
+    .action-group a { margin-left:0; width:100%; }
+  }
+
+  .info-box {
+    background:#fff;
+    border-radius:.5rem;
+    padding:.75rem;
+    display:flex;
+    align-items:center;
+    gap:.75rem;
+    box-shadow: 0 6px 14px rgba(10,30,50,0.03);
+  }
+
+  .info-icon {
+    width:44px;height:44px;border-radius:.5rem;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem;color:#fff;
+    background:linear-gradient(90deg,#60a5fa,#3b82f6);
+  }
+
+  .stat-number { font-weight:700; font-size:1.05rem; }
+  .stat-label  { color:#6b7280; font-size:.85rem; }
+
+  .card-body { padding: .9rem 1rem; }
+  .muted-note { color:#6b7280; font-size:.95rem; text-align:center; margin-top:.65rem; }
+</style>
+
+<div class="container my-4">
+
+  <!-- Greeting -->
+  <div class="parent-hero mb-4">
+    <h4 class="mb-1">Hello {{ request.user.get_full_name|default:"Parent" }} 👋</h4>
+    <p class="mb-0 text-muted">Quick overview of your child's subjects and invoices.</p>
+  </div>
+
+  {% if children_data %}
+    {% for data in children_data %}
+      <div class="card student-card mb-3">
+        <div class="card-header">
+          <div class="student-info">
+            <div class="student-name">
+              {{ data.student.surname }} {{ data.student.firstname }}
+            </div>
+            <div class="student-meta">
+              Reg #: {{ data.student.registration_number }} &bull;
+              Class: {{ data.student.current_class|default:"-" }}
+            </div>
+          </div>
+
+          <div class="action-group">
+            <a href="{% url 'result:student-result-detail' data.student.id %}" class="btn btn-outline-light btn-sm">
+              <i class="fas fa-chart-line"></i> View Results
+            </a>
+            <a href="{% url 'invoice-list' %}?student={{ data.student.id }}" class="btn btn-outline-light btn-sm">
+              <i class="fas fa-file-invoice"></i> Invoices
+            </a>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="row g-2">
+            <div class="col-12">
+              <div class="info-box">
+                <div class="info-icon"><i class="fas fa-book"></i></div>
+                <div style="flex:1;">
+                  <div class="stat-number">{{ data.num_subjects|default:"-" }}</div>
+                  <div class="stat-label">Total Subjects</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="muted-note">
+            Keep supporting <strong>{{ data.student.firstname }}</strong> — small encouragement goes a long way!
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="alert alert-info text-center">
+      <i class="fas fa-info-circle"></i>
+      No child data available. Please contact the school administration.
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

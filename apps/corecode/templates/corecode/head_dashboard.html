@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Head Dashboard{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Head Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<style>
+  /* Mobile-first, simple, clean styles for Head Dashboard */
+  .stats-grid { margin-bottom: 1rem; display:grid; gap: .75rem; }
+
+  /* default: 1 column (mobile) */
+  .stats-grid { grid-template-columns: 1fr; }
+
+  /* medium screens: 2 columns */
+  @media (min-width: 576px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* large screens: 3 columns */
+  @media (min-width: 992px) {
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .stat-item { width:100%; }
+
+  .stat-card {
+    border: 0;
+    border-radius: .6rem;
+    padding: .9rem;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 6px 18px rgba(12,34,56,0.04);
+    min-height: 104px; /* ensures consistent height */
+  }
+
+  .stat-card h5 { margin: 0; font-size: 1rem; font-weight:700; }
+  .stat-card p { margin: 0; font-size: .85rem; opacity: .95; }
+
+  .stat-icon {
+    width:56px; height:56px; border-radius:12px;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:1.25rem; box-shadow: 0 6px 14px rgba(10,30,50,0.06);
+  }
+
+  .bg-info-grad { background: linear-gradient(90deg,#06b6d4,#0ea5e9); }
+  .bg-success-grad { background: linear-gradient(90deg,#34d399,#10b981); }
+  .bg-warning-grad { background: linear-gradient(90deg,#f59e0b,#f97316); }
+  .bg-danger-grad { background: linear-gradient(90deg,#ef4444,#dc2626); }
+  .bg-primary-grad { background: linear-gradient(90deg,#6366f1,#8b5cf6); }
+
+  .stat-count { font-size:1.45rem; font-weight:800; letter-spacing: .5px; }
+
+  /* Footer link (align to right inside the grid cell) */
+  .stat-footer { text-align: right; margin-top: .5rem; }
+  .stat-footer a { text-decoration: none; font-size: .88rem; color: #6b7280; }
+
+  /* Make sure inner text doesn't overflow */
+  .stat-left { max-width: calc(100% - 80px); }
+
+  /* Keep icons and counts aligned on small screens */
+  @media (max-width: 575.98px) {
+    .stat-card { padding: .75rem; min-height: 92px; }
+    .stat-icon { width:48px; height:48px; }
+    .stat-count { font-size:1.25rem; }
+  }
+</style>
+
+<div class="container my-4">
+
+  <!-- Top stats grid (3 columns large, 2 medium, 1 mobile) -->
+  <div class="stats-grid">
+
+    <!-- Students -->
+    <div class="stat-item">
+      <div class="stat-card bg-info-grad">
+        <div class="stat-left">
+          <h5>Students</h5>
+          <p>Manage all students</p>
+        </div>
+
+        <div class="text-right">
+          <div class="stat-count">{{ students_count|default:0 }}</div>
+          <div class="stat-icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></div>
+        </div>
+      </div>
+      <div class="stat-footer">
+        <a href="{% url 'student-list' %}">View students <i class="fas fa-arrow-right"></i></a>
+      </div>
+    </div>
+
+    <!-- Teachers -->
+    <div class="stat-item">
+      <div class="stat-card bg-success-grad">
+        <div class="stat-left">
+          <h5>Teachers</h5>
+          <p>Total teachers</p>
+        </div>
+
+        <div class="text-right">
+          <div class="stat-count">{{ teachers_count|default:0 }}</div>
+          <div class="stat-icon" aria-hidden="true"><i class="fas fa-chalkboard-teacher"></i></div>
+        </div>
+      </div>
+      <div class="stat-footer">
+        <a href="{% url 'staff-list' %}?role=teacher">View teachers <i class="fas fa-arrow-right"></i></a>
+      </div>
+    </div>
+
+    <!-- Staff (all staff) -->
+    <div class="stat-item">
+      <div class="stat-card bg-primary-grad">
+        <div class="stat-left">
+          <h5>Staff</h5>
+          <p>Manage staff accounts</p>
+        </div>
+
+        <div class="text-right">
+          <div class="stat-count">{{ staff_count|default:0 }}</div>
+          <div class="stat-icon" aria-hidden="true"><i class="fas fa-users"></i></div>
+        </div>
+      </div>
+      <div class="stat-footer">
+        <a href="{% url 'staff-list' %}">View staff <i class="fas fa-arrow-right"></i></a>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="stat-item">
+      <div class="stat-card bg-warning-grad">
+        <div class="stat-left">
+          <h5>Results</h5>
+          <p>Create &amp; review</p>
+        </div>
+
+        <div class="text-right">
+          <div class="stat-count">{{ results_count|default:0 }}</div>
+          <div class="stat-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></div>
+        </div>
+      </div>
+      <div class="stat-footer">
+        <a href="{% url 'result:view-results' %}">View results <i class="fas fa-arrow-right"></i></a>
+      </div>
+    </div>
+
+    <!-- Finance -->
+    <div class="stat-item">
+      <div class="stat-card bg-danger-grad">
+        <div class="stat-left">
+          <h5>Finance</h5>
+          <p>Invoices &amp; receipts</p>
+        </div>
+
+        <div class="text-right">
+          <div class="stat-count">{{ invoices_count|default:0 }}</div>
+          <div class="stat-icon" aria-hidden="true"><i class="fas fa-money-bill-wave"></i></div>
+        </div>
+      </div>
+      <div class="stat-footer">
+        <a href="{% url 'invoice-list' %}">View invoices <i class="fas fa-arrow-right"></i></a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

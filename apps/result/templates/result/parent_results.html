@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}My Children Results{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">My Children Results</li>
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+  <div class="col-12">
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title">
+          <i class="fas fa-user-graduate mr-1"></i>
+          My Children — Academic Results
+        </h3>
+      </div>
+
+      <div class="card-body">
+
+        {% if results %}
+          {% for s in results %}
+            <div class="card mb-3 shadow-sm">
+              <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <div>
+                  <h5 class="mb-0">
+                    {{ s.student.surname }} {{ s.student.firstname }}
+                  </h5>
+                  <small class="text-muted">
+                    Reg #: {{ s.student.registration_number }} |
+                    Class: {{ s.student.current_class }}
+                  </small>
+                </div>
+
+                <a href="{% url 'result:student-result-detail' s.student.id %}"
+                   class="btn btn-sm btn-outline-primary">
+                  <i class="fas fa-eye"></i> View Full Result
+                </a>
+              </div>
+
+              <div class="card-body">
+                <div class="row text-center">
+
+                  <div class="col-md-3 col-6 mb-2">
+                    <div class="info-box bg-info">
+                      <span class="info-box-icon"><i class="fas fa-book"></i></span>
+                      <div class="info-box-content">
+                        <span class="info-box-text">Subjects</span>
+                        <span class="info-box-number">{{ s.num_subjects }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-3 col-6 mb-2">
+                    <div class="info-box bg-warning">
+                      <span class="info-box-icon"><i class="fas fa-pen"></i></span>
+                      <div class="info-box-content">
+                        <span class="info-box-text">Test Total</span>
+                        <span class="info-box-number">{{ s.test_total|intcomma }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-3 col-6 mb-2">
+                    <div class="info-box bg-success">
+                      <span class="info-box-icon"><i class="fas fa-file-alt"></i></span>
+                      <div class="info-box-content">
+                        <span class="info-box-text">Exam Total</span>
+                        <span class="info-box-number">{{ s.exam_total|intcomma }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-3 col-6 mb-2">
+                    <div class="info-box bg-primary">
+                      <span class="info-box-icon"><i class="fas fa-chart-line"></i></span>
+                      <div class="info-box-content">
+                        <span class="info-box-text">Average</span>
+                        <span class="info-box-number">{{ s.average }}%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle"></i>
+            No academic results available for your children yet.
+          </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

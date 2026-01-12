@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ object.get_full_name }}{% endblock title %}
+
+{% block content-header %}
+<div class="card-header">
+  <div class="card-tools">
+    <a href="{% url 'staff-update' object.id %}" class="btn btn-tool"><i class="fas fa-edit"></i></a>
+    <a href="{% url 'staff-delete' object.id %}" class="btn btn-tool"><i class="fas fa-times"></i></a>
+  </div>
+</div>
+{% endblock content-header %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-4">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h4 class="mb-1">{{ object.get_full_name }}</h4>
+        <p class="mb-0"><strong>Role:</strong>
+          {% if object.group %}
+            {{ object.group.name }}
+          {% else %}
+            &mdash;
+          {% endif %}
+        </p>
+
+        <p class="mb-0"><strong>Username:</strong>
+          {% if object.user %}
+            {{ object.user.username }}
+          {% else %}
+            &mdash;
+          {% endif %}
+        </p>
+
+        <p class="mb-0"><strong>Email:</strong> {{ object.email|default:"—" }}</p>
+        <p class="mb-0"><strong>Status:</strong> {{ object.get_current_status_display }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="form-group row">
+          <label class="col-sm-3">Date of birth</label>
+          <div class="col-sm-9">{{ object.date_of_birth }}</div>
+        </div>
+
+        <div class="form-group row">
+          <label class="col-sm-3">Date of admission</label>
+          <div class="col-sm-9">{{ object.date_of_admission }}</div>
+        </div>
+
+        <div class="form-group row">
+          <label class="col-sm-3">Mobile</label>
+          <div class="col-sm-9">{{ object.mobile_number|default:"—" }}</div>
+        </div>
+
+        <div class="form-group row">
+          <label class="col-sm-3">Address</label>
+          <div class="col-sm-9">{{ object.address|linebreaksbr|default:"—" }}</div>
+        </div>
+
+        <div class="form-group row">
+          <label class="col-sm-3">Subjects</label>
+          <div class="col-sm-9">
+            {% for s in object.subjects.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group row">
+          <label class="col-sm-3">Classes</label>
+          <div class="col-sm-9">
+            {% for c in object.classes.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group row">
+          <label class="col-sm-3">Comments</label>
+          <div class="col-sm-9">{{ object.others|linebreaksbr|default:"—" }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}

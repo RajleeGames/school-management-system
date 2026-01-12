@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+{% block title %}
+  {% if object %}
+    Update {{ object }}
+  {% else %}
+    Add new student
+  {% endif %}
+{% endblock title %}
+
+{% block content %}
+
+<form method="POST">
+  {% csrf_token %}
+
+  <!-- ===================== -->
+  <!-- Student Information Card -->
+  <!-- ===================== -->
+  <div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+      <h5 class="mb-0">Student Information</h5>
+    </div>
+    <div class="card-body">
+      {% for field in form %}
+        {# Explicitly exclude guardian fields and the 'user' field from the auto-rendered form #}
+        {% if field.name != "guardian_first_name" and field.name != "guardian_last_name" and field.name != "guardian_email" and field.name != "guardian_phone" and field.name != "guardian_address" and field.name != "user" %}
+          <div class="form-group row mb-3">
+            <label class="col-sm-3 col-form-label" for="{{ field.auto_id }}">
+              {{ field.label }}
+              {% for error in field.errors %}
+                <small class="text-danger d-block">{{ error }}</small>
+              {% endfor %}
+            </label>
+            <div class="col-sm-9">
+              {{ field|add_class:"form-control" }}
+              {% if field.help_text %}
+                <small class="form-text text-muted">{{ field.help_text|safe }}</small>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ===================== -->
+  <!-- Guardian / Parent Card -->
+  <!-- ===================== -->
+  <div class="card mb-4">
+    <div class="card-header bg-success text-white">
+      <h5 class="mb-0">Guardian / Parent Information</h5>
+    </div>
+    <div class="card-body">
+
+      <div class="form-group row mb-3">
+        <label class="col-sm-3 col-form-label" for="id_guardian_first_name">First Name</label>
+        <div class="col-sm-9">
+          <input type="text" name="guardian_first_name" id="id_guardian_first_name" class="form-control"
+                 value="{{ object.guardian_first_name|default_if_none:'' }}">
+        </div>
+      </div>
+
+      <div class="form-group row mb-3">
+        <label class="col-sm-3 col-form-label" for="id_guardian_last_name">Last Name</label>
+        <div class="col-sm-9">
+          <input type="text" name="guardian_last_name" id="id_guardian_last_name" class="form-control"
+                 value="{{ object.guardian_last_name|default_if_none:'' }}">
+        </div>
+      </div>
+
+      <div class="form-group row mb-3">
+        <label class="col-sm-3 col-form-label" for="id_guardian_email">Email</label>
+        <div class="col-sm-9">
+          <input type="email" name="guardian_email" id="id_guardian_email" class="form-control"
+                 value="{{ object.guardian_email|default_if_none:'' }}">
+        </div>
+      </div>
+
+      <div class="form-group row mb-3">
+        <label class="col-sm-3 col-form-label" for="id_guardian_phone">Phone</label>
+        <div class="col-sm-9">
+          <input type="text" name="guardian_phone" id="id_guardian_phone" class="form-control"
+                 value="{{ object.guardian_phone|default_if_none:'' }}">
+        </div>
+      </div>
+
+      <div class="form-group row mb-3">
+        <label class="col-sm-3 col-form-label" for="id_guardian_address">Address</label>
+        <div class="col-sm-9">
+          <textarea name="guardian_address" id="id_guardian_address" class="form-control" rows="2">{{ object.guardian_address|default_if_none:'' }}</textarea>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-primary">
+    {% if object %}Update Record{% else %}Add new student{% endif %}
+  </button>
+
+</form>
+
+{% endblock content %}

@@ -1,0 +1,47 @@
+{% load widget_tweaks %}
+
+{# ============================= #}
+{# Student Information Section   #}
+{# ============================= #}
+<h5 class="mb-3">Student Information</h5>
+{% for field in form %}
+  {% if field.name not in "guardian_first_name guardian_last_name guardian_email guardian_phone guardian_address" %}
+  <div class="form-group row">
+    <label class="col-sm-3 col-form-label" for="{{ field.auto_id }}">
+      {{ field.label }}
+      {% for error in field.errors %}
+        <small class="text-danger">{{ error }}</small>
+      {% endfor %}
+    </label>
+    <div class="col-sm-9">
+      {{ field | add_class:"form-control" }}
+      {% if field.help_text %}
+        <small>{{ field.help_text|safe }}</small>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+{% endfor %}
+
+{# ============================= #}
+{# Guardian / Parent Information  #}
+{# ============================= #}
+<h5 class="mt-4 mb-3">Guardian / Parent Information</h5>
+{% for field in form %}
+  {% if field.name in "guardian_first_name guardian_last_name guardian_email guardian_phone guardian_address" %}
+  <div class="form-group row">
+    <label class="col-sm-3 col-form-label" for="{{ field.auto_id }}">
+      {{ field.label }}
+      {% for error in field.errors %}
+        <small class="text-danger">{{ error }}</small>
+      {% endfor %}
+    </label>
+    <div class="col-sm-9">
+      {{ field | add_class:"form-control" }}
+      {% if field.help_text %}
+        <small>{{ field.help_text|safe }}</small>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+{% endfor %}

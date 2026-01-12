@@ -1,0 +1,205 @@
+{# templates/students/parent_list.html #}
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Parents{% endblock %}
+
+{% block content %}
+<style>
+  /* Card */
+  .parents-card {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(20, 30, 60, 0.06);
+    padding: 1.25rem;
+  }
+
+  /* Header / search */
+  .parents-header {
+    gap: 0.75rem;
+  }
+  .search-box { max-width: 420px; width: 100%; }
+
+  /* Table look */
+  .parents-table thead th {
+    border-bottom: 2px solid #eef2ff;
+    background: #fbfdff;
+    font-weight: 600;
+  }
+
+  .parents-table tbody tr:hover { background: #f7fbff; }
+
+  /* Child badge */
+  .child-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    background: rgba(14, 89, 255, 0.06);
+    color: #0b5ef6;
+    border-radius: 999px;
+    padding: 4px 10px;
+    margin: 4px 4px 4px 0;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+  .child-name { font-weight: 600; margin-right: 6px; }
+
+  /* small utility */
+  .muted-small { color: #6c757d; font-size: .85rem; }
+  .actions .btn { padding: .325rem .6rem; font-size: .85rem; }
+
+  /* empty state */
+  .empty-state { text-align: center; padding: 2.25rem 1rem; color: #6c757d; }
+  .empty-icon { font-size: 2.25rem; opacity: .55; }
+
+  @media (max-width: 768px) {
+    .child-badge { font-size: .78rem; padding: 3px 8px; }
+    .search-box { max-width: 100%; }
+  }
+</style>
+
+<div class="container my-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center parents-header mb-3">
+    <div>
+      <h4 class="mb-0">Parents</h4>
+      <div class="muted-small">Manage parent accounts and their children</div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <input id="parentSearch" class="form-control search-box" placeholder="Search name, phone, email or child..." type="search" aria-label="Search parents">
+      {% comment %} Add any action buttons you need (export, new parent, etc.) {% endcomment %}
+      <a href="{% url 'download-csv' %}" class="btn btn-outline-secondary">Export CSV</a>
+    </div>
+  </div>
+
+  <div class="parents-card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle parents-table" id="parentsTable">
+        <thead class="table-light">
+          <tr>
+            <th style="min-width:140px">Username</th>
+            <th style="min-width:240px">Parent</th>
+            <th style="min-width:140px">Contact</th>
+            <th>Children</th>
+            <th style="width:120px" class="text-end">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for parent in parents %}
+          <tr>
+            <td class="fw-semibold align-middle">
+              {{ parent.user.username }}
+            </td>
+
+            <td>
+              <div class="fw-semibold">{{ parent.user.get_full_name }}</div>
+              {% if parent.user.email %}
+                <div class="muted-small">{{ parent.user.email }}</div>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if parent.phone %}
+                <div><span class="badge bg-secondary">{{ parent.phone }}</span></div>
+              {% else %}
+                <div class="muted-small">—</div>
+              {% endif %}
+            </td>
+
+            <td>
+              {% with children=parent.students.all %}
+                {% if children %}
+                  {% for child in children %}
+                    <span class="child-badge" title="{{ child.firstname }} {{ child.surname }}">
+                      <span class="child-name">{{ child.firstname }} {{ child.surname }}</span>
+                      {% if child.current_class %}
+                        <small class="muted-small">• {{ child.current_class.name|default:child.current_class }}</small>
+                      {% endif %}
+                    </span>
+                  {% endfor %}
+                {% else %}
+                  <span class="muted-small">No children</span>
+                {% endif %}
+              {% endwith %}
+            </td>
+
+            <td class="text-end actions">
+              <a href="{% url 'parent-detail' parent.id %}" class="btn btn-sm btn-outline-primary" title="View">View</a>
+              <a href="mailto:{{ parent.user.email }}" class="btn btn-sm btn-outline-success" title="Email" {% if not parent.user.email %}disabled{% endif %}><i class="fas fa-envelope"></i></a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5">
+              <div class="empty-state">
+                <div class="empty-icon"><i class="fas fa-users"></i></div>
+                <p class="mt-2 mb-0">No parents found.</p>
+                <p class="muted-small mt-1">Try adjusting filters or add new parents via the students upload.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_paginated %}
+    <nav class="mt-3">
+      <ul class="pagination justify-content-center mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">‹ Prev</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">‹ Prev</span></li>
+        {% endif %}
+
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next ›</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Next ›</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function () {
+  const input = document.getElementById('parentSearch');
+  const table = document.getElementById('parentsTable');
+  if (!input || !table) return;
+  const rows = Array.from(table.querySelectorAll('tbody tr'));
+
+  // debounce helper
+  function debounce(fn, wait) {
+    let t;
+    return function(...args) {
+      clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), wait);
+    };
+  }
+
+  function normalize(s) {
+    return (s || '').toString().toLowerCase().trim();
+  }
+
+  function matchesRow(row, q) {
+    // search text in the row (username, name, email, phone, child names, class)
+    const text = normalize(row.innerText);
+    return text.indexOf(q) !== -1;
+  }
+
+  function doFilter() {
+    const q = normalize(input.value);
+    rows.forEach(row => {
+      row.style.display = q === '' ? '' : (matchesRow(row, q) ? '' : 'none');
+    });
+  }
+
+  input.addEventListener('input', debounce(doFilter, 220));
+})();
+</script>
+{% endblock %}

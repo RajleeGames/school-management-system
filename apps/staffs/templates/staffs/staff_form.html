@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}
+  {% if object %} Update {{ object }} {% else %} Add new Staff {% endif %}
+{% endblock title %}
+
+{% block content %}
+<form action="" method="POST">
+  {% csrf_token %}
+
+  <div class="row">
+    <!-- Personal info -->
+    <div class="col-md-6">
+      <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+          <strong>Personal Information</strong>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="{{ form.surname.id_for_label }}">Surname</label>
+            {{ form.surname|add_class:"form-control" }}
+            {% for err in form.surname.errors %}<small class="text-danger">{{ err }}</small>{% endfor %}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.firstname.id_for_label }}">First name</label>
+            {{ form.firstname|add_class:"form-control" }}
+            {% for err in form.firstname.errors %}<small class="text-danger">{{ err }}</small>{% endfor %}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.other_name.id_for_label }}">Other name</label>
+            {{ form.other_name|add_class:"form-control" }}
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="{{ form.gender.id_for_label }}">Gender</label>
+              {{ form.gender|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+              <label for="{{ form.current_status.id_for_label }}">Status</label>
+              {{ form.current_status|add_class:"form-control" }}
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="{{ form.date_of_birth.id_for_label }}">Date of birth</label>
+              {{ form.date_of_birth|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+              <label for="{{ form.date_of_admission.id_for_label }}">Date of admission</label>
+              {{ form.date_of_admission|add_class:"form-control" }}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.mobile_number.id_for_label }}">Mobile number</label>
+            {{ form.mobile_number|add_class:"form-control" }}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.email.id_for_label }}">Email</label>
+            {{ form.email|add_class:"form-control" }}
+            <small class="form-text text-muted">Optional — used to match or create a User account.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Role & Account -->
+    <div class="col-md-6">
+      <div class="card mb-3">
+        <div class="card-header bg-success text-white">
+          <strong>Role & Account</strong>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="id_group">Role / Group</label>
+            {{ form.group|add_class:"form-control" }}
+            <small class="form-text text-muted">Select one of the existing groups (e.g. Teacher, Head, Admin).</small>
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.address.id_for_label }}">Address</label>
+            {{ form.address|add_class:"form-control" }}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.others.id_for_label }}">Comments</label>
+            {{ form.others|add_class:"form-control" }}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.subjects.id_for_label }}">Subjects (optional)</label>
+            {{ form.subjects|add_class:"form-control" }}
+            <small class="form-text text-muted">Ctrl/Command+click to select multiple.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.classes.id_for_label }}">Classes (optional)</label>
+            {{ form.classes|add_class:"form-control" }}
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    {% if object %}
+      <button type="submit" class="btn btn-primary">Update Record</button>
+    {% else %}
+      <button type="submit" class="btn btn-primary">Add new Staff</button>
+    {% endif %}
+    <a href="{% url 'staff-list' %}" class="btn btn-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock content %}
